@@ -3,9 +3,10 @@ const C = window.VLOG_CONFIG;
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TAGS = { doga: 'Doğa', kombin: 'Kombin', gunluk: 'Günlük', yemek: 'Yemek', diger: 'Diğer' };
-const TAG_IC = { doga: 'tree', kombin: 'shirt', gunluk: 'sun', yemek: 'bowl', diger: 'sparkle' };
 const PAGE = 12;
+const POST_SEL = '*, profiles!posts_user_id_fkey(username,display_name,avatar_url), likes(user_id), comments(count)';
+const LEGACY_SEL = '*, profiles!posts_user_id_fkey(username,display_name,avatar_url), likes(user_id)';
+const escLike = s => String(s).replace(/[\\%_]/g, '\\$&');
 
 /* ---------- Çizilmiş ikonlar (24x24, çizgi) ---------- */
 const P = {
@@ -22,7 +23,22 @@ const P = {
   bowl: '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 4c-1 1.500 1 2.500 0 4M13 4c-1 1.500 1 2.500 0 4"/>',
   sparkle: '<path d="m12 3.500 1.800 5.500 5.700 2-5.700 2-1.800 5.500-1.800-5.500-5.700-2 5.700-2z"/>',
   cake: '<path d="M4 20h16v-6H4z"/><path d="M4 14c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2"/><path d="M12 12V8"/><path d="M12 3.500c-1.200 1-1.200 2.800 0 3.500 1.200-.7 1.200-2.500 0-3.500z"/>',
-  gift: '<rect x="4" y="9" width="16" height="11" rx="1.500"/><path d="M3 9h18M12 9v11"/><path d="M12 9C9 9 8 5.500 10.300 5.200 12 5 12 9 12 9zm0 0c3 0 4-3.500 1.700-3.800C12 5 12 9 12 9z"/>'
+  gift: '<rect x="4" y="9" width="16" height="11" rx="1.500"/><path d="M3 9h18M12 9v11"/><path d="M12 9C9 9 8 5.500 10.300 5.200 12 5 12 9 12 9zm0 0c3 0 4-3.500 1.700-3.800C12 5 12 9 12 9z"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m15.500 8.500-2 5-5 2 2-5z"/>',
+  chat: '<path d="M4 5.500h16v10.500H10l-4.500 3.500V16H4z"/>',
+  comment: '<path d="M20 11.500c0 4-3.600 7-8 7-1 0-2-.2-2.800-.5L5 19.500l1-3.500C4.700 14.900 4 13.300 4 11.500c0-4 3.600-7 8-7s8 3 8 7z"/>',
+  share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
+  send: '<path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
+  search: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
+  userPlus: '<circle cx="10" cy="8" r="3.500"/><path d="M3.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6"/><path d="M19 8v6M16 11h6"/>',
+  userCheck: '<circle cx="10" cy="8" r="3.500"/><path d="M3.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6"/><path d="m16.500 11.500 2 2 3.500-4"/>',
+  users: '<circle cx="9" cy="8.500" r="3.200"/><path d="M3 19.500c0-3.200 2.700-5.200 6-5.200s6 2 6 5.200"/><path d="M16 5.500a3 3 0 0 1 0 6M18 14.500c2 .6 3.500 2.200 3.500 5"/>',
+  copy: '<rect x="8.500" y="8.500" width="11" height="11" rx="2"/><path d="M5 15.500V6a1.500 1.500 0 0 1 1.500-1.500H15"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  back: '<path d="m14 5-7 7 7 7"/>',
+  pencil: '<path d="M4 20l1-4L16.500 4.500a2 2 0 0 1 3 3L8 19z"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.600 0l3-3a4 4 0 0 0-5.600-5.600l-1 1"/><path d="M14 10a4 4 0 0 0-5.600 0l-3 3a4 4 0 0 0 5.600 5.600l1-1"/>',
+  hash: '<path d="M9 4 7 20M17 4l-2 18M4 9h16M3 15h16"/>'
 };
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
@@ -34,7 +50,8 @@ const sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, {
   auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true }
 });
 
-let me = null, profile = null, vip = null;
+let me = null, profile = null, vip = null, curProf = null;
+let onLeave = null; // sayfadan ayrılırken çalışacak temizlik
 let viewTok = 0; // hızlı sekme değişiminde eski yüklemelerin yeni sayfaya karışmasını engeller
 
 function toast(msg) {
@@ -100,15 +117,21 @@ function needLogin(msg) {
 function setTab(t) {
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === t));
 }
+const dec = x => { try { return decodeURIComponent(x); } catch (_) { return x; } };
 function route() {
   viewTok++;
+  if (onLeave) { try { onLeave(); } catch (_) {} onLeave = null; }
   const old = $('.menu'); if (old) old.remove();
   const parts = (location.hash.slice(1) || '/').split('/');
-  const a = parts[1] || '', b = decodeURIComponent(parts[2] || '');
+  const a = parts[1] || '', b = dec(parts[2] || '');
   document.body.classList.toggle('mapmode', a === 'map');
+  document.body.classList.toggle('chatmode', a === 'dm' && !!b);
   if (a !== 'map') window.scrollTo(0, 0);
   if (a === 'new') { setTab('new'); return viewNew(); }
   if (a === 'map') { setTab('map'); return viewMap(); }
+  if (a === 'explore') { setTab('explore'); return viewExplore(b); }
+  if (a === 'dm') { setTab('dm'); return b ? viewChat(b) : viewDM(); }
+  if (a === 'p') { setTab(''); return viewPost(b); }
   if (a === 'me') { setTab(''); return me ? viewProfile(profile?.username) : needLogin('Profilini görmek için giriş yap.'); }
   if (a === 'u') { setTab(''); return viewProfile(b); }
   setTab(''); return viewFeed();
@@ -118,34 +141,43 @@ function route() {
 function postCard(p, i = 0) {
   const pr = p.profiles || {};
   const likes = p.likes || [];
+  const nc = p.comments?.[0]?.count ?? 0;
   const liked = !!me && likes.some(l => l.user_id === me.id);
   const own = me && p.user_id === me.id;
   const place = (p.lat != null)
     ? `<a class="place" href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=15/${p.lat}/${p.lng}" target="_blank" rel="noopener">${ic('pin')}${esc(p.place_name || 'Konum')}</a>` : '';
-  const tag = (p.tag && TAGS[p.tag]) ? `<span class="chip">${ic(TAG_IC[p.tag])}${TAGS[p.tag]}</span>` : '';
-  return `<article class="card" style="animation-delay:${Math.min(i, 8) * 80}ms" data-id="${p.id}" data-path="${esc(p.image_path)}">
+  return `<article class="card" style="animation-delay:${Math.min(i, 8) * 80}ms" data-id="${p.id}" data-owner="${p.user_id}" data-path="${esc(p.image_path)}">
     <div class="card-h">
       <a href="#/u/${encodeURIComponent(pr.username || '')}">${avatarHtml(pr)}</a>
       <div class="who"><a href="#/u/${encodeURIComponent(pr.username || '')}"><b>${esc(pr.display_name || pr.username)}</b></a><small>@${esc(pr.username)} · ${ago(p.created_at)}</small></div>
-      <div class="spacer"></div>${tag}
     </div>
     <div class="imgwrap"><img class="photo" src="${esc(p.image_url)}" alt="" loading="lazy" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')"></div>
     <div class="card-b">
-      <div class="row">
+      <div class="row acts">
         <button class="like${liked ? ' on' : ''}" data-a="like" data-n="${likes.length}">${ic(liked ? 'heartFill' : 'heart')}<span>${likes.length}</span></button>
-        ${place}<div class="spacer"></div>
+        <button class="like act" data-a="comments" aria-label="Yorumlar">${ic('comment')}<span>${nc}</span></button>
+        <button class="like act" data-a="share" aria-label="Paylaş">${ic('share')}</button>
+        <div class="spacer"></div>
         ${own ? `<button class="del" data-a="del">${ic('trash')}Sil</button>` : ''}
       </div>
-      ${p.caption ? `<p class="caption">${esc(p.caption)}</p>` : ''}
+      ${place ? `<div class="row" style="margin-top:6px">${place}</div>` : ''}
+      ${p.caption ? `<p class="caption">${fmtCaption(p.caption)}</p>` : ''}
     </div></article>`;
 }
-async function fetchPosts({ userId, before } = {}) {
-  let q = sb.from('posts')
-    .select('*, profiles!posts_user_id_fkey(username,display_name,avatar_url), likes(user_id)')
-    .order('created_at', { ascending: false }).limit(PAGE);
-  if (userId) q = q.eq('user_id', userId);
-  if (before) q = q.lt('created_at', before);
-  return q;
+async function fetchPosts({ userId, before, tag, text } = {}) {
+  const run = sel => {
+    let q = sb.from('posts').select(sel + (tag ? ', post_tags!inner(tag)' : ''))
+      .order('created_at', { ascending: false }).limit(PAGE);
+    if (userId) q = q.eq('user_id', userId);
+    if (tag) q = q.ilike('post_tags.tag', escLike(tag) + '%');
+    if (text) q = q.ilike('caption', '%' + escLike(text) + '%');
+    if (before) q = q.lt('created_at', before);
+    return q;
+  };
+  let res = await run(POST_SEL);
+  // SQL güncellemesi (migration_2.sql) henüz çalışmadıysa eski haliyle göster
+  if (res.error && !tag && /relationship|comments/i.test(res.error.message)) res = await run(LEGACY_SEL);
+  return res;
 }
 async function renderList(container, opts) {
   const tok = viewTok;
@@ -156,7 +188,7 @@ async function renderList(container, opts) {
     const { data, error } = await fetchPosts({ ...opts, before });
     if (tok !== viewTok) return;
     if (error) { more.textContent = 'Yüklenemedi: ' + error.message; return; }
-    if (!data.length && !before) { more.innerHTML = 'Henüz paylaşım yok. İlk fotoğrafı sen paylaş!'; return; }
+    if (!data.length && !before) { more.innerHTML = esc(opts?.emptyMsg || 'Henüz paylaşım yok. İlk fotoğrafı sen paylaş!'); return; }
     const batch = document.createElement('div');
     batch.innerHTML = data.map((p, i) => postCard(p, i)).join('');
     container.insertBefore(batch, more);
@@ -174,7 +206,7 @@ async function viewFeed() {
 }
 
 /* ---------- Yeni paylaşım ---------- */
-let draft = { file: null, tag: 'gunluk', lat: null, lng: null };
+let draft = { file: null, lat: null, lng: null };
 
 function compress(file, max = 1600) {
   return new Promise((res, rej) => {
@@ -198,15 +230,17 @@ function onFile(e) {
 }
 function viewNew() {
   if (!me) return needLogin('Paylaşmak için giriş yap.');
-  draft = { file: null, tag: 'gunluk', lat: null, lng: null };
+  draft = { file: null, lat: null, lng: null };
   app.innerHTML = `<div class="form">
     <div class="row"><button class="btn" data-a="pick-cam">${ic('camera')}Fotoğraf çek</button><button class="btn ghost" data-a="pick-gal">${ic('image')}Galeriden seç</button></div>
     <input type="file" id="f-cam" accept="image/*" capture="environment" hidden>
     <input type="file" id="f-gal" accept="image/*" hidden>
     <img class="preview" id="prev" alt="">
-    <label>Not</label><textarea id="cap" maxlength="1000" placeholder="Bugün ne oldu?"></textarea>
-    <label>Etiket</label>
-    <div class="chips" id="tags">${Object.entries(TAGS).map(([k, v]) => `<button data-a="tag" data-v="${k}" class="${k === draft.tag ? 'on' : ''}">${ic(TAG_IC[k])}${v}</button>`).join('')}</div>
+    <label>Açıklama</label>
+    <textarea id="cap" maxlength="1000" placeholder="Bugün ne oldu? # yazarak etiket ekle"></textarea>
+    <div class="tagsug" id="tagsug"></div>
+    <div class="trend-h">${ic('hash')}Popüler etiketler</div>
+    <div class="chips" id="trendchips"></div>
     <label>Konum</label>
     <div class="row"><button class="btn ghost small" data-a="loc">${ic('pin')}Konumumu ekle</button><span id="locst" class="place"></span></div>
     <input id="place" maxlength="80" placeholder="Yer adı (isteğe bağlı), örn. Uludağ patikası" style="margin-top:8px">
@@ -215,6 +249,7 @@ function viewNew() {
   </div>`;
   $('#f-cam').addEventListener('change', onFile);
   $('#f-gal').addEventListener('change', onFile);
+  initTagSuggest();
 }
 function getLoc() {
   const st = $('#locst');
@@ -236,12 +271,14 @@ async function sendPost() {
     const up = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
     if (up.error) throw up.error;
     const { data: { publicUrl } } = sb.storage.from('photos').getPublicUrl(path);
+    const caption = $('#cap').value.trim();
     const ins = await sb.from('posts').insert({
-      user_id: me.id, image_url: publicUrl, image_path: path,
-      caption: $('#cap').value.trim(), tag: draft.tag,
+      user_id: me.id, image_url: publicUrl, image_path: path, caption,
       lat: draft.lat, lng: draft.lng, place_name: $('#place').value.trim() || null
-    });
+    }).select('id').single();
     if (ins.error) { await sb.storage.from('photos').remove([path]); throw ins.error; }
+    const tags = extractTags(caption);
+    if (tags.length) await sb.from('post_tags').insert(tags.map(tag => ({ post_id: ins.data.id, tag })));
     toast('Paylaşıldı'); location.hash = '#/';
   } catch (e) {
     err.textContent = 'Hata: ' + (e.message || e);
@@ -257,9 +294,11 @@ async function viewMap() {
   document.documentElement.style.setProperty('--top-h', $('.top').offsetHeight + 'px');
   document.documentElement.style.setProperty('--tab-h', $('#tabs').offsetHeight + 'px');
   const map = L.map('map').setView([39, 35], 6);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap © CARTO'
+  const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
+  L.tileLayer(ESRI + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 16, className: 'tiles-blue', attribution: 'Tiles &copy; Esri'
   }).addTo(map);
+  L.tileLayer(ESRI + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, className: 'tiles-labels' }).addTo(map);
   setTimeout(() => map.invalidateSize(), 150);
   const { data, error } = await sb.from('posts')
     .select('id,image_url,place_name,lat,lng,profiles!posts_user_id_fkey(username)')
@@ -287,10 +326,12 @@ async function viewProfile(username) {
   if (tok !== viewTok) return;
   if (!pr) { app.innerHTML = '<div class="empty">Kullanıcı bulunamadı.</div>'; return; }
   const own = me && pr.id === me.id;
-  app.innerHTML = `<div class="prof">${avatarHtml(pr, true)}<div>
+  curProf = pr;
+  app.innerHTML = `<div class="prof"><div class="avwrap">${avatarHtml(pr, true)}${own ? `<button class="avcam" data-a="avatar" aria-label="Fotoğrafı değiştir">${ic('camera')}</button>` : ''}</div><div class="pinfo">
       <h2>${esc(pr.display_name || pr.username)}</h2><div class="place">@${esc(pr.username)}</div>
-      <p>${esc(pr.bio)}</p>${own ? '<button class="btn ghost small" data-a="edit">Profili düzenle</button>' : ''}
+      <p>${esc(pr.bio)}</p><div class="row pbtns" id="pbtns"></div>
     </div></div><div id="edit"></div><div id="plist"></div>`;
+  renderProfileActions(pr);
   await renderList($('#plist'), { userId: pr.id });
 }
 function showEdit() {
@@ -378,7 +419,6 @@ document.addEventListener('click', async e => {
   if (a === 'more') return el.parentElement._load();
   if (a === 'pick-cam') return $('#f-cam').click();
   if (a === 'pick-gal') return $('#f-gal').click();
-  if (a === 'tag') { draft.tag = el.dataset.v; document.querySelectorAll('#tags button').forEach(b => b.classList.toggle('on', b === el)); return; }
   if (a === 'loc') return getLoc();
   if (a === 'send') return sendPost();
   if (a === 'edit') return showEdit();
@@ -422,7 +462,7 @@ async function init() {
   if (location.search.includes('code=')) history.replaceState(null, '', location.pathname + location.hash);
   if (me) await loadProfile();
   renderAuth(); route();
-  if (me) checkVip();
+  if (me) { checkVip(); onLogin(); } else onLogout();
   sb.auth.onAuthStateChange((ev, s) => {
     const u = s?.user ?? null;
     if ((u?.id || null) === (me?.id || null)) return;
@@ -430,8 +470,7 @@ async function init() {
       me = u; profile = null; vip = null;
       if (me) await loadProfile();
       renderAuth(); route();
-      if (me) checkVip();
+      if (me) { checkVip(); onLogin(); } else onLogout();
     }, 0);
   });
 }
-init();

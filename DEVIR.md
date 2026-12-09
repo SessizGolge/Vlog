@@ -1,6 +1,6 @@
-# DEVIR – Vlog (vlog.straylab.site)
+# DEVIR – Slog (vlog.straylab.site)
 
-Son güncelleme: 2026-12-09 (tasarım turu tamam)
+Son güncelleme: 2026-12-09 (Slog v2)
 
 ## Hedef
 Herkesin kullanabileceği, fotoğraf çekip paylaşılan bir vlog sitesi. Ege'nin
@@ -49,3 +49,16 @@ Fikirler (sonra): yorumlar, takip, profil fotoğrafı yükleme, likes sayısın�
 - [x] Animasyonlar: kart giriş fade/yükselme, görsel fade, beğeni pop, silme daralma, toast/modal/menü fade, arka plan ışık kayması (reduced-motion saygılı)
 - [x] Logo: logo.svg (başlık) + favicon.svg (sekme ikonu) + varsa PNG apple-touch-icon
 - [x] Hepsi bitince push
+
+## Slog v2 (2026-12-09)
+- İsim: site artık "Slog" (Stray + Log; vlog = video blog olduğu için). Alan adı hâlâ vlog.straylab.site (DNS/Google OAuth/Supabase URL'leri buna bağlı; taşımak istenirse hepsi birlikte değişmeli).
+- Harita: CARTO karoları "API key required" döndürüyordu -> Esri World Dark Gray (anahtarsız) + CSS ile mavi ton.
+- Sekmeler: Akış, Keşfet, [+], Mesajlar, Harita. + butonu her zaman ortada (js/boot.js centerPlus; diğer buton sayısı çiftse).
+- Etiketler: sabit etiket yok. Açıklamaya #etiket yazılır; # yazınca öneri çıkar (en çok kullanılandan). Etiketler post_tags tablosunda, sayaç tag_counts view'ünde; viral = kullanım sayısı.
+- Keşfet: #etiket / @kişi / kelime araması. Etiket linkleri #/explore/%23etiket.
+- Yorumlar (comments), paylaş penceresi (link kopyala, native share, arkadaşa DM ile gönder -> post önizlemeli mesaj), tek gönderi sayfası #/p/<id>.
+- Arkadaşlık (friendships: istek/kabul/çıkar), DM (messages, sadece kabul edilmiş arkadaşlar; realtime + 8sn yoklama), okunmamış rozeti.
+- Profil: fotoğraf değiştirme (photos/<uid>/avatar-*.jpg), profil linkini kopyala/paylaş.
+- Dosyalar: js/app.js (çekirdek, akış, yeni gönderi, harita, profil), js/social.js, js/dm.js, js/boot.js (init burada), supabase/migration_2.sql
+- [ ] KULLANICI: supabase/migration_2.sql dosyasını Supabase SQL Editor'de BİR KEZ çalıştır (yorum/DM/arkadaş/etiket tabloları bunsuz çalışmaz; akış eski haliyle yine açılır).
+- [ ] İsteğe bağlı: Supabase > Database > Replication'da messages/friendships realtime açık olmalı (migration bunu dener).
