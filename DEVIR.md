@@ -1,0 +1,41 @@
+# DEVIR – Vlog (vlog.straylab.site)
+
+Son güncelleme: 2026-12-09
+
+## Hedef
+Herkesin kullanabileceği, fotoğraf çekip paylaşılan bir vlog sitesi. Ege'nin
+14 Aralık doğum günü hediyesi. Ege'ye özel: hazır hesap + doğum günü karşılama
+ekranı, yürüyüşler için konum/harita, gizli doğum günü sürprizi.
+
+## Kararlar
+- Statik site (HTML/CSS/JS, build yok) -> GitHub Pages, domain: vlog.straylab.site
+- Backend: Supabase (Auth: sadece Google, Postgres, Storage bucket: photos)
+- Akış herkese açık
+- Anahtar/şifre bu dosyaya YAZILMAZ. URL + anon key sadece js/config.js içinde.
+- Google OAuth için PKCE akışı (hash routing ile çakışmasın diye)
+- Ege'nin e-postası repoda YOK; vip_users tablosuna SQL Editor'den elle girilir
+
+## Plan
+- [x] 1. Proje iskeleti + DEVIR.md
+- [x] 2. supabase/schema.sql (tablolar, RLS, tetikleyici, storage, my_welcome)
+- [x] 3. css/style.css
+- [x] 4. index.html + js/config.js (placeholder) + CNAME
+- [x] 5. js/app.js (giriş, akış, yeni gönderi, harita, profil, karşılama, sürpriz) – node --check temiz
+- [ ] 6. Supabase kurulumu (kullanıcı): schema çalıştır, Google provider, config.js doldur, vip_users satırı
+- [ ] 7. GitHub'a yükle + DNS CNAME (vlog -> <kullanici>.github.io) + Pages'te custom domain + HTTPS
+- [ ] 8. Test (kullanıcı hata çıktısı iletir)
+
+## Şu anki adım
+Kod hazır, 6. adım kullanıcıda.
+
+## Değişen dosyalar
+DEVIR.md, CNAME, index.html, css/style.css, js/config.js, js/app.js, supabase/schema.sql
+
+## Sonraki adım
+Kullanıcı Supabase kurulumunu yapınca test hatalarını düzeltmek.
+Fikirler (sonra): yorumlar, takip, profil fotoğrafı yükleme, likes sayısını SQL view ile optimize.
+
+## Yayın (2026-12-09)
+- [ ] git init, ilk commit, SessizGolge/Vlog (main) push
+- [ ] Pages: kaynak main /, custom domain vlog.straylab.site, HTTPS enforce (DNS CNAME yoksa sertifika gelene kadar olmaz)
+- [ ] KULLANICI: js/config.js içine Supabase URL + anon key yaz (şu an placeholder), tekrar push
