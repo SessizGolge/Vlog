@@ -74,6 +74,7 @@ function route() {
   const old = $('.menu'); if (old) old.remove();
   const parts = (location.hash.slice(1) || '/').split('/');
   const a = parts[1] || '', b = decodeURIComponent(parts[2] || '');
+  document.body.classList.toggle('mapmode', a === 'map');
   if (a === 'new') { setTab('new'); return viewNew(); }
   if (a === 'map') { setTab('map'); return viewMap(); }
   if (a === 'me') { setTab('me'); return me ? viewProfile(profile?.username) : needLogin('Profilini görmek için giriş yap.'); }
@@ -213,6 +214,8 @@ async function sendPost() {
 /* ---------- Harita ---------- */
 async function viewMap() {
   app.innerHTML = '<div id="map"></div>';
+  document.documentElement.style.setProperty('--top-h', $('.top').offsetHeight + 'px');
+  document.documentElement.style.setProperty('--tab-h', $('#tabs').offsetHeight + 'px');
   const map = L.map('map').setView([39, 35], 6);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
   setTimeout(() => map.invalidateSize(), 150);

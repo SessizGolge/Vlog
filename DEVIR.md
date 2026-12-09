@@ -40,3 +40,4 @@ Fikirler (sonra): yorumlar, takip, profil fotoğrafı yükleme, likes sayısın�
 - [x] Pages açıldı (main /), cname vlog.straylab.site. [ ] HTTPS enforce: sertifika bekleniyor (authorization_pending), DNS CNAME vlog -> sessizgolge.github.io gerekli; sonra: gh api -X PUT repos/SessizGolge/Vlog/pages ile https_enforced=true
 - [x] js/config.js dolduruldu ve push edildi (URL yazım hatası subabase -> supabase düzeltildi)
 - [x] Embed hatası düzeltildi: profiles!posts_user_id_fkey (posts-profiles arasında likes üzerinden ikinci ilişki vardı)
+- [x] Harita: sayfa kaymasi giderildi (body.mapmode, harita fixed, ust bar/sekme arasi)
