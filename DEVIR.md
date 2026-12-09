@@ -36,6 +36,6 @@ Kullanıcı Supabase kurulumunu yapınca test hatalarını düzeltmek.
 Fikirler (sonra): yorumlar, takip, profil fotoğrafı yükleme, likes sayısını SQL view ile optimize.
 
 ## Yayın (2026-12-09)
-- [ ] git init, ilk commit, SessizGolge/Vlog (main) push
-- [ ] Pages: kaynak main /, custom domain vlog.straylab.site, HTTPS enforce (DNS CNAME yoksa sertifika gelene kadar olmaz)
+- [x] git init, ilk commit, SessizGolge/Vlog (main) push tamam
+- [x] Pages açıldı (main /), cname vlog.straylab.site. [ ] HTTPS enforce: sertifika bekleniyor (authorization_pending), DNS CNAME vlog -> sessizgolge.github.io gerekli; sonra: gh api -X PUT repos/SessizGolge/Vlog/pages ile https_enforced=true
 - [ ] KULLANICI: js/config.js içine Supabase URL + anon key yaz (şu an placeholder), tekrar push
