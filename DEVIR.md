@@ -38,4 +38,4 @@ Fikirler (sonra): yorumlar, takip, profil fotoğrafı yükleme, likes sayısın�
 ## Yayın (2026-12-09)
 - [x] git init, ilk commit, SessizGolge/Vlog (main) push tamam
 - [x] Pages açıldı (main /), cname vlog.straylab.site. [ ] HTTPS enforce: sertifika bekleniyor (authorization_pending), DNS CNAME vlog -> sessizgolge.github.io gerekli; sonra: gh api -X PUT repos/SessizGolge/Vlog/pages ile https_enforced=true
-- [ ] KULLANICI: js/config.js içine Supabase URL + anon key yaz (şu an placeholder), tekrar push
+- [x] js/config.js dolduruldu ve push edildi (URL yazım hatası subabase -> supabase düzeltildi)
