@@ -106,7 +106,7 @@ function postCard(p) {
 }
 async function fetchPosts({ userId, before } = {}) {
   let q = sb.from('posts')
-    .select('*, profiles(username,display_name,avatar_url), likes(user_id)')
+    .select('*, profiles!posts_user_id_fkey(username,display_name,avatar_url), likes(user_id)')
     .order('created_at', { ascending: false }).limit(PAGE);
   if (userId) q = q.eq('user_id', userId);
   if (before) q = q.lt('created_at', before);
@@ -217,7 +217,7 @@ async function viewMap() {
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
   setTimeout(() => map.invalidateSize(), 150);
   const { data, error } = await sb.from('posts')
-    .select('id,image_url,place_name,lat,lng,profiles(username)')
+    .select('id,image_url,place_name,lat,lng,profiles!posts_user_id_fkey(username)')
     .not('lat', 'is', null).order('created_at', { ascending: false }).limit(300);
   if (!$('#map')) return;
   if (error) { toast('Harita verisi alınamadı'); return; }
