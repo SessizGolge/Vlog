@@ -1,6 +1,6 @@
 # DEVIR – Vlog (vlog.straylab.site)
 
-Son güncelleme: 2026-12-09
+Son güncelleme: 2026-12-09 (tasarım turu tamam)
 
 ## Hedef
 Herkesin kullanabileceği, fotoğraf çekip paylaşılan bir vlog sitesi. Ege'nin
@@ -41,3 +41,11 @@ Fikirler (sonra): yorumlar, takip, profil fotoğrafı yükleme, likes sayısın�
 - [x] js/config.js dolduruldu ve push edildi (URL yazım hatası subabase -> supabase düzeltildi)
 - [x] Embed hatası düzeltildi: profiles!posts_user_id_fkey (posts-profiles arasında likes üzerinden ikinci ilişki vardı)
 - [x] Harita: sayfa kaymasi giderildi (body.mapmode, harita fixed, ust bar/sekme arasi)
+
+## Tasarım turu (2026-12-09)
+- [x] Profil sekmesi kaldırılacak (3 sekme: Akış, Harita, Paylaş); profile sağ üst menüden gidilir
+- [x] Tema: siyah-mavi (koyu, mavi tonları), harita da koyu CARTO karoları
+- [x] Emojiler -> kodla çizilen SVG ikonlar (index.html + js/app.js)
+- [x] Animasyonlar: kart giriş fade/yükselme, görsel fade, beğeni pop, silme daralma, toast/modal/menü fade, arka plan ışık kayması (reduced-motion saygılı)
+- [x] Logo: logo.svg (başlık) + favicon.svg (sekme ikonu) + varsa PNG apple-touch-icon
+- [x] Hepsi bitince push

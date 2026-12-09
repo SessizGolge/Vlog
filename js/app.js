@@ -1,10 +1,30 @@
-/* straylab vlog – app.js (bölüm 1/2: temel, giriş, akış) */
+/* straylab vlog – app.js (bölüm 1/2: temel, ikonlar, giriş, akış) */
 const C = window.VLOG_CONFIG;
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TAGS = { doga: '🌲 Doğa', kombin: '👕 Kombin', gunluk: '☀️ Günlük', yemek: '🍜 Yemek', diger: '✨ Diğer' };
+const TAGS = { doga: 'Doğa', kombin: 'Kombin', gunluk: 'Günlük', yemek: 'Yemek', diger: 'Diğer' };
+const TAG_IC = { doga: 'tree', kombin: 'shirt', gunluk: 'sun', yemek: 'bowl', diger: 'sparkle' };
 const PAGE = 12;
+
+/* ---------- Çizilmiş ikonlar (24x24, çizgi) ---------- */
+const P = {
+  heart: '<path d="M12 20.5s-7.5-4.6-9.2-9.4C1.7 7.8 3.7 4.5 7 4.5c2 0 3.7 1.1 5 3 1.3-1.9 3-3 5-3 3.300 0 5.300 3.300 4.200 6.600C19.500 15.900 12 20.500 12 20.500z"/>',
+  heartFill: '<path fill="currentColor" d="M12 20.5s-7.5-4.6-9.2-9.4C1.7 7.8 3.7 4.5 7 4.5c2 0 3.7 1.1 5 3 1.3-1.9 3-3 5-3 3.300 0 5.300 3.300 4.200 6.600C19.500 15.900 12 20.500 12 20.500z"/>',
+  pin: '<path d="M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.400"/>',
+  camera: '<path d="M4 8h3l1.500-2.500h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.600"/>',
+  image: '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><circle cx="9" cy="10" r="1.700"/><path d="m4.500 17.500 5-5 3.500 3.500 2.500-2.500 4 4"/>',
+  trash: '<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7M10.500 11v5M13.500 11v5"/>',
+  check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+  tree: '<path d="M12 3 6.500 11h3L5.500 17h13l-4-6h3z"/><path d="M12 17v4"/>',
+  shirt: '<path d="m8.500 4-5 3 2 4 2-1V20h9V10l2 1 2-4-5-3a3.500 3.500 0 0 1-7 0z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/>',
+  bowl: '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 4c-1 1.500 1 2.500 0 4M13 4c-1 1.500 1 2.500 0 4"/>',
+  sparkle: '<path d="m12 3.500 1.800 5.500 5.700 2-5.700 2-1.800 5.500-1.800-5.500-5.700-2 5.700-2z"/>',
+  cake: '<path d="M4 20h16v-6H4z"/><path d="M4 14c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2"/><path d="M12 12V8"/><path d="M12 3.500c-1.200 1-1.200 2.800 0 3.500 1.200-.7 1.200-2.500 0-3.500z"/>',
+  gift: '<rect x="4" y="9" width="16" height="11" rx="1.500"/><path d="M3 9h18M12 9v11"/><path d="M12 9C9 9 8 5.500 10.300 5.200 12 5 12 9 12 9zm0 0c3 0 4-3.500 1.700-3.800C12 5 12 9 12 9z"/>'
+};
+const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
 if (!C || C.SUPABASE_URL.startsWith('BURAYA')) {
   app.innerHTML = '<div class="empty">js/config.js içine Supabase URL ve anon key yazılmamış.</div>';
@@ -15,13 +35,16 @@ const sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, {
 });
 
 let me = null, profile = null, vip = null;
+let viewTok = 0; // hızlı sekme değişiminde eski yüklemelerin yeni sayfaya karışmasını engeller
 
 function toast(msg) {
   const t = document.createElement('div');
   t.className = 'toast'; t.textContent = msg;
   document.body.appendChild(t);
-  setTimeout(() => t.remove(), 2600);
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 600); }, 2600);
 }
+function closeOv(o) { o.classList.add('out'); setTimeout(() => o.remove(), 320); }
 function ago(iso) {
   const s = (Date.now() - new Date(iso)) / 1000;
   if (s < 60) return 'şimdi';
@@ -54,10 +77,17 @@ async function loadProfile() {
 function renderAuth() {
   const box = $('#auth');
   if (!me) { box.innerHTML = '<button class="btn small" data-a="login">Google ile giriş</button>'; return; }
-  box.innerHTML = `<button class="avatar" style="border:0;padding:0" data-a="menu">${profile?.avatar_url ? `<img src="${esc(profile.avatar_url)}" alt="" referrerpolicy="no-referrer">` : esc((profile?.display_name || '?').charAt(0).toUpperCase())}</button>`;
+  const inner = profile?.avatar_url
+    ? `<img src="${esc(profile.avatar_url)}" alt="" referrerpolicy="no-referrer">`
+    : esc((profile?.display_name || '?').charAt(0).toUpperCase());
+  box.innerHTML = `<button class="avatar" data-a="menu" aria-label="Menü">${inner}</button>`;
+}
+function closeMenu() {
+  const m = $('.menu'); if (!m) return;
+  m.classList.add('out'); setTimeout(() => m.remove(), 200);
 }
 function toggleMenu() {
-  const old = $('.menu'); if (old) { old.remove(); return; }
+  if ($('.menu')) return closeMenu();
   const m = document.createElement('div'); m.className = 'menu';
   m.innerHTML = `<a href="#/me">Profilim</a><button data-a="logout">Çıkış yap</button>`;
   document.body.appendChild(m);
@@ -71,36 +101,40 @@ function setTab(t) {
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === t));
 }
 function route() {
+  viewTok++;
   const old = $('.menu'); if (old) old.remove();
   const parts = (location.hash.slice(1) || '/').split('/');
   const a = parts[1] || '', b = decodeURIComponent(parts[2] || '');
   document.body.classList.toggle('mapmode', a === 'map');
+  if (a !== 'map') window.scrollTo(0, 0);
   if (a === 'new') { setTab('new'); return viewNew(); }
   if (a === 'map') { setTab('map'); return viewMap(); }
-  if (a === 'me') { setTab('me'); return me ? viewProfile(profile?.username) : needLogin('Profilini görmek için giriş yap.'); }
-  if (a === 'u') { setTab(profile && b === profile.username ? 'me' : ''); return viewProfile(b); }
+  if (a === 'me') { setTab(''); return me ? viewProfile(profile?.username) : needLogin('Profilini görmek için giriş yap.'); }
+  if (a === 'u') { setTab(''); return viewProfile(b); }
   setTab(''); return viewFeed();
 }
 
 /* ---------- Akış ---------- */
-function postCard(p) {
+function postCard(p, i = 0) {
   const pr = p.profiles || {};
   const likes = p.likes || [];
   const liked = !!me && likes.some(l => l.user_id === me.id);
   const own = me && p.user_id === me.id;
-  const place = (p.lat != null) ? `<a class="place" href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=15/${p.lat}/${p.lng}" target="_blank" rel="noopener">📍 ${esc(p.place_name || 'Konum')}</a>` : '';
-  return `<article class="card" data-id="${p.id}" data-path="${esc(p.image_path)}">
+  const place = (p.lat != null)
+    ? `<a class="place" href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=15/${p.lat}/${p.lng}" target="_blank" rel="noopener">${ic('pin')}${esc(p.place_name || 'Konum')}</a>` : '';
+  const tag = (p.tag && TAGS[p.tag]) ? `<span class="chip">${ic(TAG_IC[p.tag])}${TAGS[p.tag]}</span>` : '';
+  return `<article class="card" style="animation-delay:${Math.min(i, 8) * 80}ms" data-id="${p.id}" data-path="${esc(p.image_path)}">
     <div class="card-h">
       <a href="#/u/${encodeURIComponent(pr.username || '')}">${avatarHtml(pr)}</a>
       <div class="who"><a href="#/u/${encodeURIComponent(pr.username || '')}"><b>${esc(pr.display_name || pr.username)}</b></a><small>@${esc(pr.username)} · ${ago(p.created_at)}</small></div>
-      <div class="spacer"></div>${p.tag && TAGS[p.tag] ? `<span class="chip">${TAGS[p.tag]}</span>` : ''}
+      <div class="spacer"></div>${tag}
     </div>
-    <img class="photo" src="${esc(p.image_url)}" alt="" loading="lazy">
+    <div class="imgwrap"><img class="photo" src="${esc(p.image_url)}" alt="" loading="lazy" onload="this.classList.add('loaded')" onerror="this.classList.add('loaded')"></div>
     <div class="card-b">
       <div class="row">
-        <button class="like${liked ? ' on' : ''}" data-a="like" data-n="${likes.length}">${liked ? '❤️' : '🤍'} ${likes.length}</button>
+        <button class="like${liked ? ' on' : ''}" data-a="like" data-n="${likes.length}">${ic(liked ? 'heartFill' : 'heart')}<span>${likes.length}</span></button>
         ${place}<div class="spacer"></div>
-        ${own ? '<button class="del" data-a="del">Sil</button>' : ''}
+        ${own ? `<button class="del" data-a="del">${ic('trash')}Sil</button>` : ''}
       </div>
       ${p.caption ? `<p class="caption">${esc(p.caption)}</p>` : ''}
     </div></article>`;
@@ -114,20 +148,24 @@ async function fetchPosts({ userId, before } = {}) {
   return q;
 }
 async function renderList(container, opts) {
-  let before = null, done = false;
+  const tok = viewTok;
+  let before = null;
   const more = document.createElement('div'); more.className = 'empty';
   async function load() {
+    more.innerHTML = 'Yükleniyor…';
     const { data, error } = await fetchPosts({ ...opts, before });
+    if (tok !== viewTok) return;
     if (error) { more.textContent = 'Yüklenemedi: ' + error.message; return; }
-    if (!data.length && !before) { more.innerHTML = 'Henüz paylaşım yok. İlk fotoğrafı sen paylaş! 📸'; return; }
-    container.insertBefore(Object.assign(document.createElement('div'), { innerHTML: data.map(postCard).join('') }), more);
-    if (data.length < PAGE) { done = true; more.remove(); return; }
+    if (!data.length && !before) { more.innerHTML = 'Henüz paylaşım yok. İlk fotoğrafı sen paylaş!'; return; }
+    const batch = document.createElement('div');
+    batch.innerHTML = data.map((p, i) => postCard(p, i)).join('');
+    container.insertBefore(batch, more);
+    if (data.length < PAGE) { more.remove(); return; }
     before = data[data.length - 1].created_at;
     more.innerHTML = '<button class="btn ghost" data-a="more">Daha fazla</button>';
   }
   container.appendChild(more);
-  more._load = load; container._more = more;
-  more.textContent = 'Yükleniyor…';
+  more._load = load;
   await load();
 }
 async function viewFeed() {
@@ -162,15 +200,15 @@ function viewNew() {
   if (!me) return needLogin('Paylaşmak için giriş yap.');
   draft = { file: null, tag: 'gunluk', lat: null, lng: null };
   app.innerHTML = `<div class="form">
-    <div class="row"><button class="btn" data-a="pick-cam">📸 Fotoğraf çek</button><button class="btn ghost" data-a="pick-gal">🖼️ Galeriden seç</button></div>
+    <div class="row"><button class="btn" data-a="pick-cam">${ic('camera')}Fotoğraf çek</button><button class="btn ghost" data-a="pick-gal">${ic('image')}Galeriden seç</button></div>
     <input type="file" id="f-cam" accept="image/*" capture="environment" hidden>
     <input type="file" id="f-gal" accept="image/*" hidden>
     <img class="preview" id="prev" alt="">
     <label>Not</label><textarea id="cap" maxlength="1000" placeholder="Bugün ne oldu?"></textarea>
     <label>Etiket</label>
-    <div class="chips" id="tags">${Object.entries(TAGS).map(([k, v]) => `<button data-a="tag" data-v="${k}" class="${k === draft.tag ? 'on' : ''}">${v}</button>`).join('')}</div>
+    <div class="chips" id="tags">${Object.entries(TAGS).map(([k, v]) => `<button data-a="tag" data-v="${k}" class="${k === draft.tag ? 'on' : ''}">${ic(TAG_IC[k])}${v}</button>`).join('')}</div>
     <label>Konum</label>
-    <div class="row"><button class="btn ghost small" data-a="loc">📍 Konumumu ekle</button><span id="locst" class="place"></span></div>
+    <div class="row"><button class="btn ghost small" data-a="loc">${ic('pin')}Konumumu ekle</button><span id="locst" class="place"></span></div>
     <input id="place" maxlength="80" placeholder="Yer adı (isteğe bağlı), örn. Uludağ patikası" style="margin-top:8px">
     <div class="err" id="err"></div>
     <button class="btn" id="send" data-a="send" style="width:100%;margin-top:6px">Paylaş</button>
@@ -183,7 +221,7 @@ function getLoc() {
   if (!navigator.geolocation) { st.textContent = 'Tarayıcı konum desteklemiyor'; return; }
   st.textContent = 'Konum alınıyor…';
   navigator.geolocation.getCurrentPosition(
-    pos => { draft.lat = pos.coords.latitude; draft.lng = pos.coords.longitude; st.textContent = '✅ Konum eklendi'; },
+    pos => { draft.lat = pos.coords.latitude; draft.lng = pos.coords.longitude; st.innerHTML = ic('check') + 'Konum eklendi'; },
     err => { st.textContent = 'Konum alınamadı: ' + err.message; },
     { enableHighAccuracy: true, timeout: 12000 }
   );
@@ -204,7 +242,7 @@ async function sendPost() {
       lat: draft.lat, lng: draft.lng, place_name: $('#place').value.trim() || null
     });
     if (ins.error) { await sb.storage.from('photos').remove([path]); throw ins.error; }
-    toast('Paylaşıldı 🎉'); location.hash = '#/';
+    toast('Paylaşıldı'); location.hash = '#/';
   } catch (e) {
     err.textContent = 'Hata: ' + (e.message || e);
     btn.disabled = false; btn.textContent = 'Paylaş';
@@ -212,31 +250,41 @@ async function sendPost() {
 }
 
 /* ---------- Harita ---------- */
+const PIN_SVG = '<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31S2 19.500 2 11.500a10 10 0 0 1 20 0C22 19.500 12 31 12 31z" fill="#3d8bff" stroke="#bfdcff" stroke-width="1.500"/><circle cx="12" cy="11.500" r="3.800" fill="#04101f"/></svg>';
 async function viewMap() {
+  const tok = viewTok;
   app.innerHTML = '<div id="map"></div>';
   document.documentElement.style.setProperty('--top-h', $('.top').offsetHeight + 'px');
   document.documentElement.style.setProperty('--tab-h', $('#tabs').offsetHeight + 'px');
   const map = L.map('map').setView([39, 35], 6);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap © CARTO'
+  }).addTo(map);
   setTimeout(() => map.invalidateSize(), 150);
   const { data, error } = await sb.from('posts')
     .select('id,image_url,place_name,lat,lng,profiles!posts_user_id_fkey(username)')
     .not('lat', 'is', null).order('created_at', { ascending: false }).limit(300);
-  if (!$('#map')) return;
+  if (tok !== viewTok || !$('#map')) return;
   if (error) { toast('Harita verisi alınamadı'); return; }
+  const icon = L.divIcon({ className: 'vpin', html: PIN_SVG, iconSize: [30, 40], iconAnchor: [15, 38], popupAnchor: [0, -34] });
   const pts = [];
-  data.forEach(p => {
-    L.marker([p.lat, p.lng]).addTo(map).bindPopup(
-      `<div class="pop"><img src="${esc(p.image_url)}" alt=""><b>${esc(p.place_name || 'Konum')}</b><br><small>@${esc(p.profiles?.username)}</small></div>`);
+  data.forEach((p, i) => {
+    setTimeout(() => {
+      if (tok !== viewTok) return;
+      L.marker([p.lat, p.lng], { icon }).addTo(map).bindPopup(
+        `<div class="pop"><img src="${esc(p.image_url)}" alt=""><b>${esc(p.place_name || 'Konum')}</b><br><small>@${esc(p.profiles?.username)}</small></div>`);
+    }, Math.min(i, 15) * 70);
     pts.push([p.lat, p.lng]);
   });
-  if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 13 });
+  if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 13 });
 }
 
 /* ---------- Profil ---------- */
 async function viewProfile(username) {
+  const tok = viewTok;
   if (!username) { app.innerHTML = '<div class="empty">Kullanıcı bulunamadı.</div>'; return; }
   const { data: pr } = await sb.from('profiles').select('*').eq('username', username).maybeSingle();
+  if (tok !== viewTok) return;
   if (!pr) { app.innerHTML = '<div class="empty">Kullanıcı bulunamadı.</div>'; return; }
   const own = me && pr.id === me.id;
   app.innerHTML = `<div class="prof">${avatarHtml(pr, true)}<div>
@@ -265,15 +313,15 @@ async function saveEdit() {
   if (location.hash === h) route(); else location.hash = h;
 }
 
-/* ---------- Karşılama + sürpriz ---------- */
-function confetti(ms = 4500) {
+/* ---------- Karşılama, sürpriz, onay penceresi ---------- */
+function confetti(ms = 5000) {
   const cv = $('#confetti'), ctx = cv.getContext('2d');
   cv.width = innerWidth; cv.height = innerHeight;
-  const cols = ['#e8a34a', '#2f6b4f', '#e0457b', '#4aa3e8', '#f2d64b'];
-  const ps = Array.from({ length: 160 }, () => ({
+  const cols = ['#3d8bff', '#7cc4ff', '#bfdcff', '#2563eb', '#38bdf8', '#ffffff'];
+  const ps = Array.from({ length: 150 }, () => ({
     x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * .5, r: 4 + Math.random() * 6,
-    c: cols[Math.random() * cols.length | 0], vy: 2 + Math.random() * 4, vx: -1.5 + Math.random() * 3,
-    rot: Math.random() * 6, vr: -.2 + Math.random() * .4
+    c: cols[Math.random() * cols.length | 0], vy: 1.6 + Math.random() * 3, vx: -1.2 + Math.random() * 2.4,
+    rot: Math.random() * 6, vr: -.15 + Math.random() * .3
   }));
   const t0 = performance.now();
   (function f(t) {
@@ -286,10 +334,23 @@ function confetti(ms = 4500) {
     if (t - t0 < ms) requestAnimationFrame(f); else ctx.clearRect(0, 0, cv.width, cv.height);
   })(t0);
 }
-function modal(emoji, title, text, btn) {
+function modal(iconName, title, text, btn) {
   const o = document.createElement('div'); o.className = 'overlay';
-  o.innerHTML = `<div class="modal"><div class="big">${emoji}</div><h2>${esc(title)}</h2><p>${esc(text)}</p><button class="btn" data-a="close-ov">${esc(btn)}</button></div>`;
+  o.innerHTML = `<div class="modal"><div class="big">${ic(iconName)}</div><h2>${esc(title)}</h2><p>${esc(text)}</p><button class="btn" data-a="close-ov">${esc(btn)}</button></div>`;
   document.body.appendChild(o); confetti();
+}
+function confirmBox(title, text, okLabel) {
+  return new Promise(res => {
+    const o = document.createElement('div'); o.className = 'overlay';
+    o.innerHTML = `<div class="modal"><h2>${esc(title)}</h2><p>${esc(text)}</p>
+      <div class="row" style="justify-content:center"><button class="btn ghost" data-r="0">Vazgeç</button><button class="btn danger" data-r="1">${esc(okLabel)}</button></div></div>`;
+    o.addEventListener('click', e => {
+      const b = e.target.closest('[data-r]');
+      if (!b && e.target !== o) return;
+      closeOv(o); res(b ? b.dataset.r === '1' : false);
+    });
+    document.body.appendChild(o);
+  });
 }
 async function checkVip() {
   const { data } = await sb.rpc('my_welcome');
@@ -297,23 +358,23 @@ async function checkVip() {
   if (!vip) return;
   let seen = false;
   try { seen = !!localStorage.getItem('welcomed_' + me.id); localStorage.setItem('welcomed_' + me.id, '1'); } catch (_) {}
-  if (!seen) modal('🎂', `İyi ki doğdun ${vip.name || ''}!`, vip.welcome || '', 'Hesabıma geç 🎉');
+  if (!seen) modal('cake', `İyi ki doğdun ${vip.name || ''}!`, vip.welcome || '', 'Hesabıma geç');
 }
 let logoTaps = [];
 function logoTap() {
   const now = Date.now();
   logoTaps = logoTaps.filter(t => now - t < 4000); logoTaps.push(now);
-  if (logoTaps.length >= 7 && vip?.secret) { logoTaps = []; modal('🎁', 'Gizli sürpriz!', vip.secret, 'Kapat'); }
+  if (logoTaps.length >= 7 && vip?.secret) { logoTaps = []; modal('gift', 'Gizli sürpriz!', vip.secret, 'Kapat'); }
 }
 
 /* ---------- Tıklama işleyicisi ---------- */
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-a]');
-  if (!el) { const m = $('.menu'); if (m && !e.target.closest('.menu')) m.remove(); return; }
+  if (!el) { if ($('.menu') && !e.target.closest('.menu')) closeMenu(); return; }
   const a = el.dataset.a;
   if (a === 'login') return loginGoogle();
   if (a === 'menu') return toggleMenu();
-  if (a === 'logout') { await sb.auth.signOut(); location.hash = '#/'; return; }
+  if (a === 'logout') { closeMenu(); await sb.auth.signOut(); location.hash = '#/'; return; }
   if (a === 'more') return el.parentElement._load();
   if (a === 'pick-cam') return $('#f-cam').click();
   if (a === 'pick-gal') return $('#f-gal').click();
@@ -322,12 +383,16 @@ document.addEventListener('click', async e => {
   if (a === 'send') return sendPost();
   if (a === 'edit') return showEdit();
   if (a === 'save-edit') return saveEdit();
-  if (a === 'close-ov') { el.closest('.overlay').remove(); return; }
+  if (a === 'close-ov') { closeOv(el.closest('.overlay')); return; }
   if (a === 'like') {
     if (!me) return toast('Beğenmek için giriş yap');
     const id = el.closest('.card').dataset.id, on = el.classList.contains('on');
-    let n = +el.dataset.n + (on ? -1 : 1);
-    const paint = (on2, n2) => { el.classList.toggle('on', on2); el.dataset.n = n2; el.textContent = `${on2 ? '❤️' : '🤍'} ${n2}`; };
+    const n = +el.dataset.n + (on ? -1 : 1);
+    const paint = (on2, n2) => {
+      el.classList.toggle('on', on2); el.dataset.n = n2;
+      el.innerHTML = ic(on2 ? 'heartFill' : 'heart') + `<span>${n2}</span>`;
+      el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    };
     paint(!on, n);
     const r = on ? await sb.from('likes').delete().eq('post_id', id).eq('user_id', me.id)
                  : await sb.from('likes').insert({ post_id: id, user_id: me.id });
@@ -335,12 +400,16 @@ document.addEventListener('click', async e => {
     return;
   }
   if (a === 'del') {
-    if (!confirm('Bu paylaşımı silmek istiyor musun?')) return;
+    const ok = await confirmBox('Paylaşımı sil', 'Bu paylaşım kalıcı olarak silinecek.', 'Sil');
+    if (!ok) return;
     const card = el.closest('.card');
     const r = await sb.from('posts').delete().eq('id', card.dataset.id);
     if (r.error) return toast('Silinemedi: ' + r.error.message);
-    await sb.storage.from('photos').remove([card.dataset.path]);
-    card.remove(); toast('Silindi');
+    card.style.height = card.offsetHeight + 'px'; void card.offsetHeight;
+    card.classList.add('removing');
+    setTimeout(() => card.remove(), 650);
+    sb.storage.from('photos').remove([card.dataset.path]);
+    toast('Silindi');
   }
 });
 $('#logo').addEventListener('click', logoTap);
